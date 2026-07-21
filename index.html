@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Ragnarok-Style MMORPG Leveling Simulator</title>
+    <meta name="description" content="Level up your character, travel between Grass Forest, Sea, Vulcan, and Sky maps via portals, obtain random drops, equip gear, and toggle auto-play in this Ragnarok-style RPG demo.">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <div class="game-container" id="main-container">
+        
+        <!-- Game Viewport and HUDs -->
+        <section class="game-viewport" id="game-viewport-container" aria-label="Game World" style="position: relative;">
+            <h1 style="display:none;">Ragnarok MMORPG Leveling Simulator</h1>
+            <canvas id="gameCanvas" width="1200" height="675"></canvas>
+            
+            <!-- 1. Info Box HUD Overlay -->
+            <div class="info-box-hud" id="char-info-box">
+                <div class="info-header-hud">
+                    <span id="char-job">Novice</span>
+                    <span class="stat-points-glow" id="stat-points-glow" style="display:none;">+5 Points!</span>
+                </div>
+                <div class="info-name-row-hud">
+                    <span class="val" id="char-name">Ragnarok Hero</span>
+                    <button class="btn-edit-hud" id="btn-edit-char-name" title="Edit Name">✏️</button>
+                </div>
+                <div class="info-lvl-row-hud" style="flex-wrap: wrap; gap: 4px;">
+                    <span class="lvl-label">Lv. <span id="char-level">1</span></span>
+                    <span class="zeny-val">🪙 <span id="char-zeny">100</span></span>
+                    <span class="rank-label" style="color: #fcd34d;">🏆 Rank: <span id="char-rank">999+</span></span>
+                    <span class="rank-label" id="char-exp-boost" style="color: #c084fc; display: none;">📜 EXP <span id="char-exp-boost-val">+0%</span> (<span id="char-exp-boost-timer">0m</span>)</span>
+                </div>
+                
+                <!-- HP / MP / XP Progress Bars -->
+                <div class="bar-container-hud">
+                    <div class="bar-label-hud">
+                        <span>HP</span>
+                        <span id="hp-text">200 / 200</span>
+                    </div>
+                    <div class="bar-outer-hud">
+                        <div class="bar-inner bar-hp" id="bar-hp-inner" style="width: 100%;"></div>
+                    </div>
+                </div>
+                <div class="bar-container-hud">
+                    <div class="bar-label-hud">
+                        <span>MP</span>
+                        <span id="sp-text">50 / 50</span>
+                    </div>
+                    <div class="bar-outer-hud">
+                        <div class="bar-inner bar-sp" id="bar-sp-inner" style="width: 100%;"></div>
+                    </div>
+                </div>
+                <div class="bar-container-hud">
+                    <div class="bar-label-hud">
+                        <span>EXP</span>
+                        <span id="xp-text">0 / 100 (0%)</span>
+                    </div>
+                    <div class="bar-outer-hud">
+                        <div class="bar-inner bar-xp" id="bar-xp-inner" style="width: 0%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Centralized HUD Action Bar -->
+            <div class="action-bar-hud" id="hud-action-bar">
+                <button class="btn btn-hud-toggle" id="btn-autoplay">🤖 Auto: OFF</button>
+                <button class="btn btn-hud-toggle" id="btn-autopickup">🧲 Pick: OFF</button>
+                <button class="btn btn-hud" id="btn-map-select-toggle">🗺️ Maps</button>
+                <button class="btn btn-hud" id="btn-stats-toggle">📊 Stats <span id="hud-stat-points-dot" style="display: none; color: #f59e0b; font-weight: bold; margin-left: 2px;">●</span></button>
+                <button class="btn btn-hud" id="btn-skills-toggle">⚡ Skills</button>
+                <button id="btn-inventory-bag" class="btn btn-hud" title="Open Inventory">
+                    🎒 Bag
+                    <span class="bag-notification-dot" id="bag-notif" style="display: none;"></span>
+                </button>
+                <button id="btn-game-mode" class="btn btn-hud" title="Game Modes">
+                    ⚔️ Mode
+                </button>
+                <button class="btn btn-hud" id="btn-settings-toggle">⚙️ Settings</button>
+                <button class="btn btn-danger" id="btn-exit-pvp" style="display: none; height: 28px; font-size: 11px; padding: 5px 10px; font-weight: 700; border-radius: 6px;">🏃 Exit PVP</button>
+            </div>
+
+            <!-- 3. Skills Dropdown Popover Overlay -->
+            <div class="skills-overlay-hud" id="skills-overlay" style="display: none;">
+                <div class="skills-overlay-header">
+                    <h3>⚡ Active Skills</h3>
+                    <button class="close-overlay-btn" id="btn-skills-close">×</button>
+                </div>
+                <div class="skills-tabs-hud">
+                    <button class="skills-tab-btn active" id="btn-skills-tab-sword">⚔️ Sword Skills</button>
+                    <button class="skills-tab-btn" id="btn-skills-tab-magic">🔮 Magic Skills</button>
+                </div>
+                
+                <!-- Sword Skills Tab Content -->
+                <div class="skills-tab-content" id="skills-content-sword">
+                    <div class="skill-row-hud">
+                        <div class="skill-info-hud">
+                            <span class="skill-name-hud" style="color: #34d399;">Sword Shield</span>
+                            <span class="skill-desc-hud">Cost: 20 SP | Orbiting Swords</span>
+                        </div>
+                        <button class="btn btn-skill-cast btn-use-skill-sidebar" id="btn-skill-shield" data-skill="sword_shield" title="Shortcut: Press '2'">Cast (2)</button>
+                    </div>
+                    <div class="skill-row-hud">
+                        <div class="skill-info-hud">
+                            <span class="skill-name-hud" style="color: #fbbf24;">Shadow Clones</span>
+                            <span class="skill-desc-hud">Cost: 50 SP | Clones (10s)</span>
+                        </div>
+                        <button class="btn btn-skill-cast btn-use-skill-sidebar" id="btn-skill-duplicate" data-skill="duplicate" title="Shortcut: Press '5'">Cast (5)</button>
+                    </div>
+                    <div class="skill-row-hud">
+                        <div class="skill-info-hud">
+                            <span class="skill-name-hud" style="color: #f97316;">Physical Power Up</span>
+                            <span class="skill-desc-hud">Cost: 30 SP | x100% Damage Buff (10s)</span>
+                        </div>
+                        <button class="btn btn-skill-cast btn-use-skill-sidebar" id="btn-skill-powerup" data-skill="power_up" title="Shortcut: Press '6'">Cast (6)</button>
+                    </div>
+                </div>
+
+                <!-- Magic Skills Tab Content -->
+                <div class="skills-tab-content" id="skills-content-magic" style="display: none;">
+                    <div class="skill-row-hud">
+                        <div class="skill-info-hud">
+                            <span class="skill-name-hud" style="color: var(--accent-gold);">Thunder Storm</span>
+                            <span class="skill-desc-hud">Cost: 15 SP | AoE Lightning</span>
+                        </div>
+                        <button class="btn btn-skill-cast btn-use-skill-sidebar" id="btn-skill-thunder" data-skill="thunder" title="Shortcut: Press '1'">Cast (1)</button>
+                    </div>
+                    <div class="skill-row-hud">
+                        <div class="skill-info-hud">
+                            <span class="skill-name-hud" style="color: #f87171;">Meteor Storm</span>
+                            <span class="skill-desc-hud">Cost: 35 SP | Falling Meteors</span>
+                        </div>
+                        <button class="btn btn-skill-cast btn-use-skill-sidebar" id="btn-skill-meteors" data-skill="meteors" title="Shortcut: Press '4'">Cast (4)</button>
+                    </div>
+                    <div class="skill-row-hud">
+                        <div class="skill-info-hud">
+                            <span class="skill-name-hud" style="color: #c084fc;">Evil Spirits</span>
+                            <span class="skill-desc-hud">Cost: 25 SP | Wavelength Spirits</span>
+                        </div>
+                        <button class="btn btn-skill-cast btn-use-skill-sidebar" id="btn-skill-spirit" data-skill="evil_spirit" title="Shortcut: Press '3'">Cast (3)</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Floating Auto Queue HUD -->
+            <div class="auto-queue-hud">
+                <span class="queue-title-hud">Auto Queue:</span>
+                <div class="auto-skill-slot" data-slot-index="0" title="Slot 1 - Click to cycle skill">
+                    <div class="auto-skill-slot-bg">1</div>
+                    <div class="auto-skill-slot-status">EMPTY</div>
+                </div>
+                <div class="auto-skill-slot" data-slot-index="1" title="Slot 2 - Click to cycle skill">
+                    <div class="auto-skill-slot-bg">2</div>
+                    <div class="auto-skill-slot-status">EMPTY</div>
+                </div>
+                <div class="auto-skill-slot" data-slot-index="2" title="Slot 3 - Click to cycle skill">
+                    <div class="auto-skill-slot-bg">3</div>
+                    <div class="auto-skill-slot-status">EMPTY</div>
+                </div>
+                <div class="auto-skill-slot" data-slot-index="3" title="Slot 4 - Click to cycle skill">
+                    <div class="auto-skill-slot-bg">4</div>
+                    <div class="auto-skill-slot-status">EMPTY</div>
+                </div>
+                <div class="auto-skill-slot" data-slot-index="4" title="Slot 5 - Click to cycle skill">
+                    <div class="auto-skill-slot-bg">5</div>
+                    <div class="auto-skill-slot-status">EMPTY</div>
+                </div>
+            </div>
+
+            <!-- Crystal Defense Failed Overlay -->
+            <div id="crystal-failed-overlay" class="crystal-failed-overlay" style="display: none;">
+                <div class="failed-content">
+                    <span class="failed-icon">❌</span>
+                    <h2>MISSION FAILED</h2>
+                    <p>The Crystal has been shattered!</p>
+                    <div class="failed-stats">
+                        <span>Stages Cleared: <strong id="failed-stages-cleared">0</strong></span>
+                    </div>
+                    <button id="btn-failed-home" class="btn btn-home">🏠 Return to Town (Home)</button>
+                </div>
+            </div>
+
+            <!-- 5. Map Selection Modal Overlay -->
+            <div class="gamemode-modal-overlay" id="map-select-modal" style="display: none;">
+                <div class="gamemode-modal-content">
+                    <button class="inventory-modal-close" id="btn-map-select-close">×</button>
+                    <div class="gamemode-header">
+                        <h2>🗺️ Map Teleportation</h2>
+                    </div>
+                    <div class="map-selection-list">
+                        <div class="map-selection-row">
+                            <span>Grass Forest</span>
+                            <div class="map-selection-controls">
+                                <select id="tele-lvl-forest" class="stat-input" style="width: 70px; height: 28px; padding: 0 4px; font-size: 11px;"></select>
+                                <select id="tele-diff-forest" class="stat-input" style="width: 70px; height: 28px; padding: 0 4px; font-size: 11px;"></select>
+                                <button class="btn btn-success" id="btn-tele-forest" style="height: 28px; font-size: 11px; padding: 0 12px;">Warp</button>
+                            </div>
+                        </div>
+                        <div class="map-selection-row">
+                            <span>Sea Map</span>
+                            <div class="map-selection-controls">
+                                <select id="tele-lvl-sea" class="stat-input" style="width: 70px; height: 28px; padding: 0 4px; font-size: 11px;"></select>
+                                <select id="tele-diff-sea" class="stat-input" style="width: 70px; height: 28px; padding: 0 4px; font-size: 11px;"></select>
+                                <button class="btn btn-success" id="btn-tele-sea" style="height: 28px; font-size: 11px; padding: 0 12px;">Warp</button>
+                            </div>
+                        </div>
+                        <div class="map-selection-row">
+                            <span>Vulcan Map</span>
+                            <div class="map-selection-controls">
+                                <select id="tele-lvl-vulcan" class="stat-input" style="width: 70px; height: 28px; padding: 0 4px; font-size: 11px;"></select>
+                                <select id="tele-diff-vulcan" class="stat-input" style="width: 70px; height: 28px; padding: 0 4px; font-size: 11px;"></select>
+                                <button class="btn btn-success" id="btn-tele-vulcan" style="height: 28px; font-size: 11px; padding: 0 12px;">Warp</button>
+                            </div>
+                        </div>
+                        <div class="map-selection-row">
+                            <span>Sky Map</span>
+                            <div class="map-selection-controls">
+                                <select id="tele-lvl-sky" class="stat-input" style="width: 70px; height: 28px; padding: 0 4px; font-size: 11px;"></select>
+                                <select id="tele-diff-sky" class="stat-input" style="width: 70px; height: 28px; padding: 0 4px; font-size: 11px;"></select>
+                                <button class="btn btn-success" id="btn-tele-sky" style="height: 28px; font-size: 11px; padding: 0 12px;">Warp</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. Stats Modal Overlay -->
+            <div class="gamemode-modal-overlay" id="stats-select-modal" style="display: none;">
+                <div class="gamemode-modal-content" style="max-width: 500px;">
+                    <button class="inventory-modal-close" id="btn-stats-close">×</button>
+                    <div class="gamemode-header">
+                        <h2>📊 Base Stats Allocation</h2>
+                    </div>
+                    
+                    <div class="panel-card" style="border: none; background: transparent; padding: 0;">
+                        <div class="panel-header" style="font-size: 14px; margin-bottom: 12px; border: none; padding: 0;">
+                            <span>Available Points</span>
+                            <span>Points: <span id="stat-points" style="font-weight: bold; color: var(--accent-gold);">0</span></span>
+                        </div>
+                        
+                        <div class="stats-grid">
+                            <div class="stat-row">
+                                <span class="stat-name">STR (Strength)</span>
+                                <span class="stat-val" id="val-str">10</span>
+                                <div class="stat-input-group">
+                                    <input type="number" class="stat-input" id="input-add-str" min="1" value="1" style="width: 50px;">
+                                    <button class="stat-add-btn" id="btn-add-str">Add</button>
+                                </div>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-name">AGI (Agility)</span>
+                                <span class="stat-val" id="val-agi">10</span>
+                                <div class="stat-input-group">
+                                    <input type="number" class="stat-input" id="input-add-agi" min="1" value="1" style="width: 50px;">
+                                    <button class="stat-add-btn" id="btn-add-agi">Add</button>
+                                </div>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-name">VIT (Vitality)</span>
+                                <span class="stat-val" id="val-vit">10</span>
+                                <div class="stat-input-group">
+                                    <input type="number" class="stat-input" id="input-add-vit" min="1" value="1" style="width: 50px;">
+                                    <button class="stat-add-btn" id="btn-add-vit">Add</button>
+                                </div>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-name">DEX (Dexterity)</span>
+                                <span class="stat-val" id="val-dex">10</span>
+                                <div class="stat-input-group">
+                                    <input type="number" class="stat-input" id="input-add-dex" min="1" value="1" style="width: 50px;">
+                                    <button class="stat-add-btn" id="btn-add-dex">Add</button>
+                                </div>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-name">LUK (Luck)</span>
+                                <span class="stat-val" id="val-luk">10</span>
+                                <div class="stat-input-group">
+                                    <input type="number" class="stat-input" id="input-add-luk" min="1" value="1" style="width: 50px;">
+                                    <button class="stat-add-btn" id="btn-add-luk">Add</button>
+                                </div>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-name">INT (Intelligence)</span>
+                                <span class="stat-val" id="val-int">10</span>
+                                <div class="stat-input-group">
+                                    <input type="number" class="stat-input" id="input-add-int" min="1" value="1" style="width: 50px;">
+                                    <button class="stat-add-btn" id="btn-add-int">Add</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-success" id="btn-claim-points" style="margin-top: 12px; width: 100%; font-size: 11px; height: 32px; justify-content: center; text-transform: uppercase; font-weight: bold;">🎁 Claim 1,000 Free Points</button>
+
+                        <!-- GM Tools Panel -->
+                        <div style="margin-top: 10px; padding: 10px; border: 1px solid rgba(234,179,8,0.4); border-radius: 8px; background: rgba(234,179,8,0.06);">
+                            <div style="font-size: 10px; color: #eab308; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; font-weight: bold;">⚙️ GM Tools</div>
+                            <div style="display: flex; gap: 5px; margin-bottom: 6px;">
+                                <input type="number" id="gm-points-amount" min="1" value="10000" style="flex: 1; min-width: 0; padding: 4px 6px; border-radius: 4px; border: 1px solid #374151; background: #1f2937; color: #e5e7eb; font-size: 11px; text-align: center;">
+                                <button class="btn" id="btn-gm-add-points" style="font-size: 10px; height: 28px; padding: 0 10px; background: linear-gradient(135deg, #eab308, #f59e0b); color: #1f2937; font-weight: bold; border: none; border-radius: 4px; cursor: pointer; white-space: nowrap;">➕ Add Points</button>
+                            </div>
+                            <button class="btn" id="btn-gm-reset-stats" style="width: 100%; font-size: 10px; height: 28px; background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff; font-weight: bold; border: none; border-radius: 4px; cursor: pointer; text-transform: uppercase;">🔄 Reset All Stats</button>
+                        </div>
+
+                        <!-- Secondary Stats -->
+                        <div class="secondary-stats-list" style="margin-top: 15px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 11px; border-top: 1px solid var(--panel-border); padding-top: 10px;">
+                            <div>Physical Attack (ATK): <strong id="sec-atk" style="color: #fff;">20</strong></div>
+                            <div>Magic Damage (MATK): <strong id="sec-matk" style="color: #c084fc;">20</strong></div>
+                            <div>Defense (DEF): <strong id="sec-def" style="color: #fff;">5</strong></div>
+                            <div>Critical Rate: <strong id="sec-crit" style="color: #60a5fa;">5%</strong></div>
+                            <div>Excellent Hit Rate: <strong id="sec-excel" style="color: #4ade80;">5%</strong></div>
+                            <div>Flee / Evade Rate: <strong id="sec-evade" style="color: #38bdf8;">5%</strong></div>
+                            <div style="grid-column: span 2;">Attack Speed (ASPD): <strong id="sec-aspd" style="color: #fff;">100</strong></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 7. Settings Modal Overlay -->
+            <div class="gamemode-modal-overlay" id="settings-modal" style="display: none;">
+                <div class="gamemode-modal-content" style="max-width: 450px;">
+                    <button class="inventory-modal-close" id="btn-settings-close">×</button>
+                    <div class="gamemode-header">
+                        <h2>⚙️ Game Settings</h2>
+                    </div>
+                    
+                    <div style="display: flex; flex-direction: column; gap: 14px;">
+                        <!-- Fullscreen Section -->
+                        <div>
+                            <button class="btn btn-primary" id="btn-fullscreen-toggle" style="width: 100%; justify-content: center; font-size: 13px; height: 36px;">📺 Toggle Fullscreen</button>
+                        </div>
+                        
+                        <!-- Save/Load/Reset Section -->
+                        <div style="padding: 10px; border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; background: rgba(0,0,0,0.25);">
+                            <div style="font-size: 11px; font-weight: bold; color: var(--accent-gold); margin-bottom: 8px; text-transform: uppercase;">💾 Game Save Files</div>
+                            <div style="display: flex; gap: 8px;">
+                                <button class="btn btn-primary" id="btn-save" style="flex: 1; justify-content: center;">💾 Save Game</button>
+                                <button class="btn btn-primary" id="btn-load" style="flex: 1; justify-content: center;">📂 Load Game</button>
+                            </div>
+                            <button class="btn btn-danger" id="btn-reset" style="width: 100%; margin-top: 8px; justify-content: center;">⚠️ Reset Character</button>
+                        </div>
+
+                        <!-- Camera Zoom/Pan Section -->
+                        <div style="padding: 10px; border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; background: rgba(0,0,0,0.25);" id="camera-ctrl-panel">
+                            <div style="font-size: 11px; font-weight: bold; color: var(--accent-gold); margin-bottom: 8px; text-transform: uppercase;">🎥 Camera View</div>
+                            
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px;">
+                                <button id="btn-zoom-out" class="btn btn-primary" style="padding: 4px 10px; font-size: 11px;">➖ Zoom Out</button>
+                                <span id="txt-zoom-lvl" style="font-size: 12px; font-weight: bold; color: #fff; font-family: monospace;">100%</span>
+                                <button id="btn-zoom-in" class="btn btn-primary" style="padding: 4px 10px; font-size: 11px;">➕ Zoom In</button>
+                            </div>
+                            
+                            <div style="display: flex; justify-content: center; align-items: center;" id="camera-ctrl-content">
+                                <div class="pan-controls-grid" style="display: grid; grid-template-columns: repeat(3, 32px); gap: 4px; justify-content: center;">
+                                    <div></div>
+                                    <button id="btn-pan-up" class="btn" style="padding:0; display:flex; align-items:center; justify-content:center; width:32px; height:32px;">▲</button>
+                                    <div></div>
+                                    
+                                    <button id="btn-pan-left" class="btn" style="padding:0; display:flex; align-items:center; justify-content:center; width:32px; height:32px;">◀</button>
+                                    <button id="btn-pan-reset" class="btn" style="padding:0; display:flex; align-items:center; justify-content:center; width:32px; height:32px; color: var(--accent-gold);" title="Reset View">🎯</button>
+                                    <button id="btn-pan-right" class="btn" style="padding:0; display:flex; align-items:center; justify-content:center; width:32px; height:32px;">▶</button>
+                                    
+                                    <div></div>
+                                    <button id="btn-pan-down" class="btn" style="padding:0; display:flex; align-items:center; justify-content:center; width:32px; height:32px;">▼</button>
+                                    <div></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- WebGL Options -->
+                        <div style="padding: 10px; border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; background: rgba(0,0,0,0.25);">
+                            <div style="font-size: 11px; font-weight: bold; color: var(--accent-gold); margin-bottom: 8px; text-transform: uppercase;">📺 WebGL 2D Enhancements</div>
+                            <div class="webgl-options-list" style="display: flex; flex-direction: column; gap: 8px;">
+                                <label class="webgl-toggle-label" style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; cursor: pointer; color: var(--text-secondary);">
+                                    <span>🌟 WebGL Engine (Master)</span>
+                                    <input type="checkbox" id="chk-webgl-master" checked style="cursor: pointer; width: 14px; height: 14px;">
+                                </label>
+                                <label class="webgl-toggle-label" style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; cursor: pointer; color: var(--text-secondary);">
+                                    <span>📺 Retro CRT Scanlines</span>
+                                    <input type="checkbox" id="chk-webgl-crt" checked style="cursor: pointer; width: 14px; height: 14px;">
+                                </label>
+                                <label class="webgl-toggle-label" style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; cursor: pointer; color: var(--text-secondary);">
+                                    <span>✨ Bloom & Neon Glow</span>
+                                    <input type="checkbox" id="chk-webgl-bloom" checked style="cursor: pointer; width: 14px; height: 14px;">
+                                </label>
+                                <label class="webgl-toggle-label" style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; cursor: pointer; color: var(--text-secondary);">
+                                    <span>🌸 Weather Particles</span>
+                                    <input type="checkbox" id="chk-webgl-weather" checked style="cursor: pointer; width: 14px; height: 14px;">
+                                </label>
+                                <label class="webgl-toggle-label" style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; cursor: pointer; color: var(--text-secondary);">
+                                    <span>💫 Player & Boss Auras</span>
+                                    <input type="checkbox" id="chk-webgl-auras" checked style="cursor: pointer; width: 14px; height: 14px;">
+                                </label>
+                                <label class="webgl-toggle-label" style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; cursor: pointer; color: var(--text-secondary);">
+                                    <span>💥 Combat Shockwaves</span>
+                                    <input type="checkbox" id="chk-webgl-shockwaves" checked style="cursor: pointer; width: 14px; height: 14px;">
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Inventory Modal Overlay -->
+            <div class="inventory-modal-overlay" id="inventory-modal">
+                <div class="inventory-modal-content">
+                    <button class="inventory-modal-close" id="btn-inventory-close">×</button>
+                    <footer class="tabs-container" id="tabs-equipment-inventory">
+                        
+                        <!-- Character Wearable Equipment slots -->
+                        <div class="panel-card" id="equipment-panel">
+                            <div class="panel-header">
+                                <span>Equipped Items</span>
+                            </div>
+                            
+                            <div class="equip-slots-layout">
+                                <!-- Column 1: Accessories / Left hand -->
+                                <div class="equip-slot" id="equip-helm" title="Helmet Slot">
+                                    <div class="equip-icon" style="opacity: 0.35">🪖</div>
+                                    <div class="equip-slot-name">Helm</div>
+                                </div>
+                                
+                                <div class="equip-slot" id="equip-armor" title="Armor Slot">
+                                    <div class="equip-icon" style="opacity: 0.35">🛡️</div>
+                                    <div class="equip-slot-name">Armor</div>
+                                </div>
+                                
+                                <div class="equip-slot" id="equip-ring" title="Ring Slot">
+                                    <div class="equip-icon" style="opacity: 0.35">💍</div>
+                                    <div class="equip-slot-name">Ring</div>
+                                </div>
+                                
+                                <div class="equip-slot" id="equip-weapon" title="Weapon Slot">
+                                    <div class="equip-icon" style="opacity: 0.35">⚔️</div>
+                                    <div class="equip-slot-name">Weapon</div>
+                                </div>
+            
+                                <div class="equip-slot" id="equip-gloves" title="Gloves Slot">
+                                    <div class="equip-icon" style="opacity: 0.35">🧤</div>
+                                    <div class="equip-slot-name">Gloves</div>
+                                </div>
+            
+                                <div class="equip-slot" id="equip-pendant" title="Pendant Slot">
+                                    <div class="equip-icon" style="opacity: 0.35">📿</div>
+                                    <div class="equip-slot-name">Pendant</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Inventory grid slots with Page controls & Batch Sell -->
+                        <div class="panel-card inventory-panel" id="inventory-card">
+                            <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <span>Inventory</span>
+                                    <span id="inventory-header-count">(0/480)</span>
+                                </div>
+                                <div style="display: flex; gap: 6px; align-items: center; margin-right: 4px;">
+                                    <label style="font-size: 11px; display: flex; align-items: center; gap: 3px; cursor: pointer; color: var(--text-secondary); user-select: none;">
+                                        <input type="checkbox" id="chk-select-all" style="margin: 0; cursor: pointer; width: 12px; height: 12px;"> All
+                                    </label>
+                                    <button id="btn-sell-selected" class="stat-add-btn" style="height: 22px; font-size: 9px; padding: 0 6px; background-color: var(--accent-gold); color: #000; font-weight: bold; border-radius: 4px; cursor: pointer; border: none; box-shadow: 0 2px 4px rgba(0,0,0,0.25);">Sell Selected</button>
+                                </div>
+                            </div>
+                            <!-- Page navigation bar -->
+                            <div class="inventory-page-bar" style="display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; background: rgba(0, 0, 0, 0.3); border-bottom: 1px solid var(--panel-border); font-size: 11px;">
+                                <button class="stat-add-btn" id="btn-prev-page" style="height: 20px; font-size: 9px; padding: 0 8px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.1); cursor: pointer;">&lt; Prev</button>
+                                <span id="txt-page-num" style="font-weight: bold; color: var(--text-primary); letter-spacing: 0.5px;">Page 1 / 20</span>
+                                <button class="stat-add-btn" id="btn-next-page" style="height: 20px; font-size: 9px; padding: 0 8px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.1); cursor: pointer;">Next &gt;</button>
+                            </div>
+                            <div class="inventory-grid" id="inventory-grid">
+                                <!-- Rendered dynamically by JS -->
+                            </div>
+                        </div>
+                    </footer>
+                </div>
+            </div>
+
+            <!-- Game Mode Selection Modal -->
+            <div class="gamemode-modal-overlay" id="gamemode-modal">
+                <div class="gamemode-modal-content">
+                    <button class="inventory-modal-close" id="btn-gamemode-close">×</button>
+                    <div class="gamemode-header">
+                        <h2>⚔️ Game Modes</h2>
+                    </div>
+                    <div class="gamemode-list">
+                        <div class="gamemode-card" id="btn-crystal-defense">
+                            <div class="gamemode-card-icon">💎</div>
+                            <div class="gamemode-card-info">
+                                <h3>Defense of Crystal</h3>
+                                <p>Protect the Crystal from waves of enemies! Defeat mobs to earn XP, items, and Zen. Each stage brings stronger foes — how long can you survive?</p>
+                            </div>
+                            <div class="gamemode-card-arrow">▶</div>
+                        </div>
+                        <div class="gamemode-card" id="btn-pvp-arena" style="margin-top: 12px;">
+                            <div class="gamemode-card-icon">⚔️</div>
+                            <div class="gamemode-card-info">
+                                <h3>PVP Arena Mode</h3>
+                                <p>Duel against Bot Characters stage by stage! Bots will use your own skills (Shield, Clones, Thunder, Meteor, Spirits, Power Up). Win to rise in Rank!</p>
+                            </div>
+                            <div class="gamemode-card-arrow">▶</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hover tooltip panel -->
+            <div id="item-tooltip" class="item-tooltip" role="tooltip"></div>
+
+            <!-- Action Modal for inventory items -->
+            <div class="modal-overlay" id="modal-overlay">
+                <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="modal-item-name">
+                    <div class="modal-upgrade-badge" id="modal-upgrade-badge"></div>
+                    <h2 class="modal-item-name" id="modal-item-name">Item Name</h2>
+                    <div class="modal-item-stats" id="modal-item-stats">Item Stats and requirements</div>
+                    
+                    <!-- Upgrade Section -->
+                    <div class="modal-upgrade-section" id="modal-upgrade-section">
+                        <div class="modal-upgrade-header">
+                            <span>⬆️ UPGRADE</span>
+                            <span class="modal-upgrade-level" id="modal-upgrade-level">+0</span>
+                        </div>
+                        <div class="modal-upgrade-preview" id="modal-upgrade-preview">
+                            <!-- Filled dynamically -->
+                        </div>
+                        <div class="modal-upgrade-cost" id="modal-upgrade-cost">
+                            Cost: <span id="modal-upgrade-cost-val">0</span> Zeny
+                        </div>
+                        <button class="btn btn-upgrade" id="btn-modal-upgrade">⬆️ Upgrade Item</button>
+                        <div class="modal-upgrade-maxed" id="modal-upgrade-maxed" style="display: none;">
+                            🌟 MAX LEVEL REACHED 🌟
+                        </div>
+                    </div>
+                    
+                    <div class="modal-buttons">
+                        <button class="btn btn-success" id="btn-modal-equip">Equip Item</button>
+                        <button class="btn btn-primary" id="btn-modal-sell">Sell Item</button>
+                        <button class="btn" id="btn-modal-close">Close</button>
+                    </div>
+                </div>
+            </div>
+            
+        </section>
+
+    </div>
+
+    <!-- Game Scripts with diagnostics -->
+    <script>
+        window._loadLog = []; 
+        window._logLoad = function(s) { 
+            window._loadLog.push(s); 
+            var d = document.getElementById('load-debug'); 
+            if (!d) { 
+                d = document.createElement('div'); 
+                d.id='load-debug'; 
+                d.style.cssText='position:fixed;bottom:0;left:0;width:100%;background:#000;color:#0f0;padding:8px;z-index:99999;font:12px monospace;max-height:100px;overflow-y:auto;'; 
+                document.body.appendChild(d); 
+            } 
+            d.innerText = window._loadLog.join(' | '); 
+        }; 
+        window.onerror = function(msg, url, line, col, error) {
+            window._logLoad('ERROR: ' + msg + ' at line ' + line + ':' + col);
+        };
+        window.addEventListener('unhandledrejection', function(event) {
+            window._logLoad('PROMISE_ERROR: ' + event.reason);
+        });
+        window._logLoad('START');
+    </script>
+    <script src="js/db.js"></script>
+    <script>window._logLoad('db.js OK');</script>
+    <script src="js/items.js"></script>
+    <script>window._logLoad('items.js OK');</script>
+    <script src="js/mobs.js"></script>
+    <script>window._logLoad('mobs.js OK');</script>
+    <script src="js/character.js"></script>
+    <script>window._logLoad('character.js OK');</script>
+    <script src="js/webgl-effects.js"></script>
+    <script>window._logLoad('webgl-effects.js OK');</script>
+    <script src="js/game.js"></script>
+    <script>window._logLoad('game.js OK');</script>
+    <script src="js/ui.js"></script>
+    <script>window._logLoad('ui.js OK - ALL LOADED');</script>
+</body>
+</html>
